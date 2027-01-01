@@ -84,9 +84,7 @@ struct ObfuscationPassManager : public ModulePass {
   SmallVector<Pass *, 8> Passes;
   std::shared_ptr<ObfuscationOptions> Options;
 
-  ObfuscationPassManager() : ModulePass(ID) {
-    initializeObfuscationPassManagerPass(*PassRegistry::getPassRegistry());
-  };
+  ObfuscationPassManager() : ModulePass(ID) {};
 
   StringRef getPassName() const override {
     return "Obfuscation Pass Manager";

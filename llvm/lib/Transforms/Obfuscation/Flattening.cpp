@@ -150,7 +150,7 @@ bool Flattening::flatten(Function *f) {
   ConstantInt *EntryCase = CaseVal[bbEndOfEntry];
 
   // Create switch variable and set as it
-  IRBuilder<> IRB{insertBlock};
+  IRBuilder<> IRB{insertBlock->getTerminator()};
   const auto  switchVar = IRB.CreateAlloca(IntTy, nullptr, "switchVar");
   const auto  switchXorVar = IRB.CreateAlloca(IntTy, nullptr, "switchXor");
 
@@ -182,7 +182,6 @@ bool Flattening::flatten(Function *f) {
 
   // Move first BB on top
   insertBlock->moveBefore(bbLoopEntry);
-  UncondBrInst::Create(bbLoopEntry, insertBlock);
 
   // loopEnd jump to loopEntry
   UncondBrInst::Create(bbLoopEntry, bbLoopEnd);

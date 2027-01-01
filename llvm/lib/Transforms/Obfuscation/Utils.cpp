@@ -566,15 +566,14 @@ Value *buildPageTableDecryptIR(const BuildDecryptArgs &args) {
     auto EncInt = IRB.CreateLoad(IntTy, GEP);
     Value *DecInt =
         IRB.CreateSub(EncInt, getPageTableConstant(IntTy, args.PtrEncKey));
-    Value *DecPtr = IRB.CreateIntToPtr(DecInt, args.LoadTy);
     // Optional PAC pointer signing for AArch64
     if (args.PtrAuthKey >= 0) {
-      DecPtr = IRB.CreateCall(
+      DecInt = IRB.CreateCall(
           Intrinsic::getOrInsertDeclaration(M, Intrinsic::ptrauth_sign),
-          {DecPtr, ConstantInt::get(Type::getInt32Ty(Ctx), args.PtrAuthKey),
+          {DecInt, ConstantInt::get(Type::getInt32Ty(Ctx), args.PtrAuthKey),
            ConstantInt::get(Type::getInt64Ty(Ctx), args.PtrAuthDisc)});
     }
-    return DecPtr;
+    return IRB.CreateIntToPtr(DecInt, args.LoadTy);
   }
   llvm_unreachable("BuildDecryptIR unreachable!!!");
 }
