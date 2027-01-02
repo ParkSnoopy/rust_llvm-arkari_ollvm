@@ -240,10 +240,12 @@ bool StringEncryption::runOnModule(Module &M) {
         Constant *      ZeroInit = Constant::getNullValue(CDS->getType());
         GlobalVariable *DecGV = new GlobalVariable(
             M, CDS->getType(), false, GlobalValue::PrivateLinkage,
-            ZeroInit, "dec" + Twine::utohexstr(Entry->ID) + GV.getName());
+            ZeroInit, "dec" + Twine::utohexstr(Entry->ID) + GV.getName(),
+            nullptr, GV.getThreadLocalMode(), GV.getAddressSpace());
         GlobalVariable *DecStatus = new GlobalVariable(
             M, Type::getInt32Ty(Ctx), false, GlobalValue::PrivateLinkage,
             Zero, "dec_status_" + Twine::utohexstr(Entry->ID) + GV.getName());
+        DecStatus->setThreadLocalMode(GV.getThreadLocalMode());
         DecGV->setAlignment(GV.getAlign());
         Entry->DecGV = DecGV;
         Entry->DecStatus = DecStatus;
@@ -267,10 +269,12 @@ bool StringEncryption::runOnModule(Module &M) {
           Constant *      ZeroInit = Constant::getNullValue(CDS->getType());
           GlobalVariable *DecGV = new GlobalVariable(
               M, CDS->getType(), false, GlobalValue::PrivateLinkage,
-              ZeroInit, "dec" + Twine::utohexstr(Entry->ID) + GV.getName());
+              ZeroInit, "dec" + Twine::utohexstr(Entry->ID) + GV.getName(),
+              nullptr, GV.getThreadLocalMode(), GV.getAddressSpace());
           GlobalVariable *DecStatus = new GlobalVariable(
               M, Type::getInt32Ty(Ctx), false, GlobalValue::PrivateLinkage,
               Zero, "dec_status_" + Twine::utohexstr(Entry->ID) + GV.getName());
+          DecStatus->setThreadLocalMode(GV.getThreadLocalMode());
           DecGV->setAlignment(GV.getAlign());
           Entry->DecGV = DecGV;
           Entry->DecStatus = DecStatus;
@@ -349,11 +353,13 @@ bool StringEncryption::runOnModule(Module &M) {
       Constant *      ZeroInit = Constant::getNullValue(EltType);
       GlobalVariable *DecGV = new GlobalVariable(
           M, EltType, false, GlobalValue::PrivateLinkage,
-          ZeroInit, "dec_" + GV->getName());
+          ZeroInit, "dec_" + GV->getName(),
+          nullptr, GV->getThreadLocalMode(), GV->getAddressSpace());
       DecGV->setAlignment(GV->getAlign());
       GlobalVariable *DecStatus = new GlobalVariable(
           M, Type::getInt32Ty(Ctx), false, GlobalValue::PrivateLinkage,
           Zero, "dec_status_" + GV->getName());
+      DecStatus->setThreadLocalMode(GV->getThreadLocalMode());
       CSUser *User = new CSUser(EltType, GV, DecGV);
       User->DecStatus = DecStatus;
       User->InitFunc = buildInitFunction(&M, User);
@@ -756,7 +762,7 @@ bool StringEncryption::processConstantStringUse(Function *F) {
                                                 getTerminator();
                 IRBuilder<> IRB(InsertPoint);
 
-                Value *OutBuf = Entry->DecGV;
+                Value *OutBuf = IRB.CreateAddrSpaceCast(Entry->DecGV, IRB.getPtrTy());
                 Value *Data = IRB.CreateInBoundsGEP(
                     EncryptedStringTable->getValueType(),
                     EncryptedStringTable,
@@ -820,7 +826,7 @@ bool StringEncryption::processConstantStringUse(Function *F) {
                                            getFirstInsertionPt()
                                   : &Inst);
 
-                Value *OutBuf = Entry->DecGV;
+                Value *OutBuf = IRB.CreateAddrSpaceCast(Entry->DecGV, IRB.getPtrTy());
                 Value *Data = IRB.CreateInBoundsGEP(
                     EncryptedStringTable->getValueType(),
                     EncryptedStringTable,
