@@ -1,3 +1,4 @@
+#include "llvm/ADT/APInt.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/BasicBlock.h"
 #include "llvm/IR/Constants.h"
@@ -20,6 +21,11 @@
 using namespace llvm;
 
 namespace {
+
+ConstantInt *getTruncatedConstant(IntegerType *Ty, uint64_t Value) {
+  return ConstantInt::get(Ty->getContext(),
+                          APInt(64, Value).zextOrTrunc(Ty->getBitWidth()));
+}
 
 struct DummyCode : public FunctionPass {
   static char ID;
@@ -110,19 +116,19 @@ Value *DummyCode::scramble(IRBuilder<> &IRB, Value *Input,
   for (unsigned Index = 0; Index != Count; ++Index) {
     switch (RNG() % 4) {
     case 0:
-      Result = IRB.CreateAdd(Result, ConstantInt::get(IntPtrTy, RNG()),
+      Result = IRB.CreateAdd(Result, getTruncatedConstant(IntPtrTy, RNG()),
                              "dummy.junk");
       break;
     case 1:
-      Result = IRB.CreateMul(Result, ConstantInt::get(IntPtrTy, RNG() | 1),
+      Result = IRB.CreateMul(Result, getTruncatedConstant(IntPtrTy, RNG() | 1),
                              "dummy.junk");
       break;
     case 2:
-      Result = IRB.CreateXor(Result, ConstantInt::get(IntPtrTy, RNG()),
+      Result = IRB.CreateXor(Result, getTruncatedConstant(IntPtrTy, RNG()),
                              "dummy.junk");
       break;
     default:
-      Result = IRB.CreateSub(Result, ConstantInt::get(IntPtrTy, RNG()),
+      Result = IRB.CreateSub(Result, getTruncatedConstant(IntPtrTy, RNG()),
                              "dummy.junk");
       break;
     }
@@ -142,7 +148,7 @@ Value *DummyCode::loopCount(IRBuilder<> &IRB, Value *Seed,
 // keeps the guards from ever being folded into a constant condition.
 Value *DummyCode::keyValue(IRBuilder<> &IRB, Module &M, IntegerType *IntPtrTy) {
   auto *Key = new GlobalVariable(M, IntPtrTy, false, GlobalValue::PrivateLinkage,
-                                 ConstantInt::get(IntPtrTy, RNG()), "");
+                                 getTruncatedConstant(IntPtrTy, RNG()), "");
   Key->setAlignment(M.getDataLayout().getABITypeAlign(IntPtrTy));
   // Freeze so a poison or undef value cannot make the guard undefined.
   return IRB.CreateFreeze(IRB.CreateLoad(IntPtrTy, Key, true, "dummy.seed"),
@@ -157,7 +163,7 @@ Value *DummyCode::seedValue(IRBuilder<> &IRB, Function &F,
       return IRB.CreateFreeze(
           IRB.CreateIntCast(&Arg, IntPtrTy, false, "dummy.seed"), "dummy.seed");
     }
-    if (Ty->isPointerTy() &&
+    if (Ty->isPointerTy() && !Arg.hasSwiftErrorAttr() &&
         !F.getParent()->getDataLayout().isNonIntegralPointerType(Ty)) {
       return IRB.CreateFreeze(
           IRB.CreatePtrToInt(&Arg, IntPtrTy, "dummy.seed"), "dummy.seed");
@@ -362,9 +368,9 @@ Value *DummyCode::emitModExp(IRBuilder<> &IRB, Value *Seed,
   Value *Accumulator = IRB.CreateOr(
       IRB.CreateAnd(IRB.CreateLShr(Seed, ConstantInt::get(IntPtrTy, 3),
                                    "dummy.exp"),
-                    ConstantInt::get(IntPtrTy, 0xffff), "dummy.exp"),
+                    getTruncatedConstant(IntPtrTy, 0xffff), "dummy.exp"),
       One, "dummy.exp");
-  Value *Modulus = ConstantInt::get(IntPtrTy, (RNG() | 1) & 0x7fffffff);
+  Value *Modulus = getTruncatedConstant(IntPtrTy, (RNG() | 1) & 0x7fffffff);
   BasicBlock *Site = IRB.GetInsertBlock();
 
   BasicBlock *Header = BasicBlock::Create(Ctx, "dummy.exp", F, InsertBefore);
@@ -425,8 +431,7 @@ static bool canInsertRoute(BasicBlock &BB) {
     return false;
   }
   Instruction *Term = BB.getTerminator();
-  if (!Term || !(isa<BranchInst>(Term) || isa<ReturnInst>(Term) ||
-                 isa<SwitchInst>(Term) || isa<UnreachableInst>(Term))) {
+  if (!Term || !isa<UncondBrInst, CondBrInst, ReturnInst, SwitchInst, UnreachableInst>(Term)) {
     return false;
   }
   for (Instruction &Inst : BB) {
