@@ -6,20 +6,20 @@ Merge [rust-lang/llvm-project](https://github.com/rust-lang/llvm-project) and [F
 ```mermaid
 gitGraph
     branch llvm/llvm-project
-    commit id: "tag: llvmorg-23.1.1"
+    commit id: "tag: llvmorg-23.1.8"
     checkout main
     branch rust-lang/llvm-project
     commit id: "branch: rustc/23.1-2026-07-22"
     checkout llvm/llvm-project
-    merge rust-lang/llvm-project id: "diff: llvmorg-23.1.1 ... rustc/23.1-2026-07-22"
+    merge rust-lang/llvm-project id: "diff: llvmorg-23.1.8 ... rustc/23.1-2026-07-22"
     checkout llvm/llvm-project
     checkout main
-    branch KomiMoe/Arkari
+    branch ParkSnoopy/Arkari
     commit id: "branch: llvm-23.x"
     checkout llvm/llvm-project
-    merge KomiMoe/Arkari id: "diff: llvmorg-23.1.1 ... llvm-23.x"
+    merge ParkSnoopy/Arkari id: "diff: llvmorg-23.1.8 ... llvm-23.x"
     checkout main
-    commit id: "base: llvmorg-23.1.1"
+    commit id: "base: llvmorg-23.1.8"
     merge llvm/llvm-project
     commit id: "some fix"
 ```
@@ -58,7 +58,7 @@ rustup toolchain link <toolchain name> </path/to/extracted/stage1>
 ```
 2. Run with obfuscation `RUSTFLAGS`  
 ```bash
-RUSTFLAGS="-Cllvm-args=--irobf -Cllvm-args=--irobf-indbr -Cllvm-args=--irobf-icall -Cllvm-args=--irobf-indgv -Cllvm-args=--irobf-cse -Cllvm-args=--irobf-fla -Cllvm-args=--irobf-cie -Cllvm-args=--irobf-cfe" \
+RUSTFLAGS="-Cllvm-args=--irobf -Cllvm-args=--irobf-indbr -Cllvm-args=--irobf-icall -Cllvm-args=--irobf-indgv -Cllvm-args=--irobf-cse -Cllvm-args=--irobf-fla -Cllvm-args=--irobf-dummy -Cllvm-args=--irobf-cie -Cllvm-args=--irobf-cfe" \
 cargo +<toolchain name> build --release
 ```
 
@@ -70,7 +70,7 @@ rustup toolchain link <toolchain name> <C:\path\to\extracted\stage1>
 
 2. Run with obfuscation `RUSTFLAGS`  
 ```cmd
-set RUSTFLAGS=-Cllvm-args=--irobf -Cllvm-args=--irobf-indbr -Cllvm-args=--irobf-icall -Cllvm-args=--irobf-indgv -Cllvm-args=--irobf-cse -Cllvm-args=--irobf-fla -Cllvm-args=--irobf-cie -Cllvm-args=--irobf-cfe
+set RUSTFLAGS=-Cllvm-args=--irobf -Cllvm-args=--irobf-indbr -Cllvm-args=--irobf-icall -Cllvm-args=--irobf-indgv -Cllvm-args=--irobf-cse -Cllvm-args=--irobf-fla -Cllvm-args=--irobf-dummy -Cllvm-args=--irobf-cie -Cllvm-args=--irobf-cfe
 cargo +<toolchain name> build --release
 set RUSTFLAGS=
 ```
@@ -108,8 +108,8 @@ cmake -S llvm -B build -DCMAKE_INSTALL_PREFIX="./Release" -DLLVM_ENABLE_PROJECTS
 ```
 
 ## Used Version
-- [repo `rust-lang/llvm-project` branch `rustc/23.1-2026-07-22`](https://github.com/rust-lang/llvm-project/commit/21cd7726af6f743cd33557fb5311babac83fab05)
-- [repo `ParkSnoopy/Arkari` branch `dev`](https://github.com/ParkSnoopy/Arkari/commit/e9520dde7663b47253dc00cf93dd278866eff6ae)
+- [repo `rust-lang/llvm-project` branch `rustc/23.1-2026-07-22`](https://github.com/rust-lang/llvm-project/commit/92e03afdfa564c44fe05fac9cc43180df9a9859d)
+- [repo `ParkSnoopy/Arkari` branch `llvm-23.x`](https://github.com/ParkSnoopy/Arkari/commit/cc7ace2a915fe5d39b0aa8c0cc710b91518f969b)
 
 ## Used Config
 `config.toml` for building `rust-lang/rust`
