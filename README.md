@@ -109,7 +109,7 @@ cmake -S llvm -B build -DCMAKE_INSTALL_PREFIX="./Release" -DLLVM_ENABLE_PROJECTS
 
 ## Used Version
 - [repo `rust-lang/llvm-project` branch `rustc/23.1-2026-07-22`](https://github.com/rust-lang/llvm-project/commit/92e03afdfa564c44fe05fac9cc43180df9a9859d)
-- [repo `ParkSnoopy/Arkari` branch `llvm-23.x`](https://github.com/ParkSnoopy/Arkari/commit/cc7ace2a915fe5d39b0aa8c0cc710b91518f969b)
+- [repo `ParkSnoopy/Arkari` branch `llvm-23.x`](https://github.com/ParkSnoopy/Arkari/commit/826cc52b21d4bef42186906edf87977dd6ecd264)
 
 ## Used Config
 `config.toml` for building `rust-lang/rust`
