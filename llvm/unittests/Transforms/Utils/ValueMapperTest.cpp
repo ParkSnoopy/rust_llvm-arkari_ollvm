@@ -7,10 +7,12 @@
 //===----------------------------------------------------------------------===//
 
 #include "llvm/Transforms/Utils/ValueMapper.h"
+#include "llvm/IR/BasicBlock.h"
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/GlobalVariable.h"
+#include "llvm/IR/Instructions.h"
 #include "llvm/IR/LLVMContext.h"
 #include "llvm/IR/Metadata.h"
 #include "gtest/gtest.h"
@@ -18,6 +20,46 @@
 using namespace llvm;
 
 namespace {
+
+TEST(ValueMapperTest, mapDelayedBlockAddress) {
+  LLVMContext C;
+  auto *FTy = FunctionType::get(Type::getVoidTy(C), false);
+  for (unsigned AddressSpace : {0u, 5u}) {
+    std::unique_ptr<Function> Src(Function::Create(
+        FTy, GlobalValue::ExternalLinkage, AddressSpace, "source"));
+    std::unique_ptr<Function> Dst(Function::Create(
+        FTy, GlobalValue::ExternalLinkage, AddressSpace, "destination"));
+    auto *Entry = BasicBlock::Create(C, "entry", Src.get());
+    auto *Body = BasicBlock::Create(C, "body", Src.get());
+    UncondBrInst::Create(Body, Entry);
+    ReturnInst::Create(C, nullptr, Body);
+
+    struct BlockMaterializer final : ValueMaterializer {
+      BasicBlock *OldBB;
+      Function &NewF;
+      BlockMaterializer(BasicBlock *OldBB, Function &NewF)
+          : OldBB(OldBB), NewF(NewF) {}
+      Value *materialize(Value *V) override {
+        if (V != OldBB)
+          return nullptr;
+        auto *Entry = BasicBlock::Create(NewF.getContext(), "entry", &NewF);
+        auto *Body = BasicBlock::Create(NewF.getContext(), "body", &NewF);
+        UncondBrInst::Create(Body, Entry);
+        ReturnInst::Create(NewF.getContext(), nullptr, Body);
+        return Body;
+      }
+    } Materializer(Body, *Dst);
+
+    ValueToValueMapTy VM;
+    VM[Src.get()] = Dst.get();
+    ASSERT_TRUE(Dst->empty());
+    ValueMapper Mapper(VM, RF_None, nullptr, &Materializer);
+    auto *Mapped = cast<BlockAddress>(Mapper.mapValue(*BlockAddress::get(Body)));
+    EXPECT_EQ(Dst.get(), Mapped->getFunction());
+    EXPECT_EQ(VM[Body], Mapped->getBasicBlock());
+    EXPECT_EQ(Dst->getType(), Mapped->getType());
+  }
+}
 
 TEST(ValueMapperTest, mapMDNode) {
   LLVMContext Context;

@@ -601,6 +601,8 @@ Value *Mapper::mapBlockAddress(const BlockAddress &BA) {
   if (F->empty()) {
     DelayedBBs.push_back(DelayedBasicBlock(BA));
     BB = DelayedBBs.back().TempBB.get();
+    // The placeholder has no parent; resolve its address after materialization.
+    return getVM()[&BA] = BlockAddress::get(F->getType(), BB);
   } else {
     BB = cast_or_null<BasicBlock>(mapValue(BA.getBasicBlock()));
   }
